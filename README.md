@@ -1,3 +1,7 @@
+
+Off Campus code : U9NZAQ
+
+
 # Blockchain-Based Deepfake Verification System
 
 A full-stack media authentication platform combining client-side and server-side **SHA-256 fingerprinting**, an append-only **blockchain ledger** with proof-of-work consensus, and advisory **AI deepfake scoring**.
