@@ -5,3 +5,13 @@ backend/data/*.db
 backend/data/*.db-wal
 backend/data/*.db-shm
 *.log
+
+.env
+.env.*
+!.env.example
+.npm-cache/
+.uv-cache/
+.uv-python/
+.venv/
+__pycache__/
+benchmarks/dataset/

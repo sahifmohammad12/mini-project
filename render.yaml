@@ -1,11 +1,11 @@
 services:
   - type: web
-    name: deepfake-verification-system
-    env: node
+    name: hcmv-media-verification
+    runtime: docker
     plan: free
-    buildCommand: npm install && npm run build
-    startCommand: npm start
+    healthCheckPath: /api/health
     envVars:
-      - key: NODE_VERSION
-        value: 22
-
+      - key: HCMV_KEY_ENCRYPTION_KEY
+        sync: false
+      - key: HCMV_TRUST_PROXY
+        value: "1"

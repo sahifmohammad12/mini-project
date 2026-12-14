@@ -1,0 +1,424 @@
+{
+  "configuration": {
+    "version": "hcmv-2-experimental",
+    "closeBits": 5,
+    "possibleBits": 12,
+    "nearCandidates": 6,
+    "fallbackCandidates": 4,
+    "candidateScan": 500,
+    "partialOverlap": 55,
+    "minimumSsim": 0.78,
+    "derivativeDifference": 2,
+    "tamperDifference": 3,
+    "tamperWavelet": 0.08
+  },
+  "runtime": {
+    "node": "v22.15.1",
+    "platform": "win32",
+    "arch": "x64",
+    "cpu": "12th Gen Intel(R) Core(TM) i3-1215U",
+    "nodeCpuMicroseconds": {
+      "user": 2125000,
+      "system": 1687000
+    },
+    "nodeMaxRssKiB": 70328
+  },
+  "calibration": {
+    "counts": {
+      "exact": 2,
+      "derivative": 18,
+      "modified": 12,
+      "unrelated": 2,
+      "invalid": 1
+    },
+    "exactAccuracy": 1,
+    "trustedExactRecall": 1,
+    "candidateRecall": 0.9666666666666667,
+    "phashCandidateRecall": 0.6666666666666666,
+    "algorithmTimingMs": {
+      "sha256": {
+        "n": 34,
+        "median": 0.11160000000381842,
+        "p95": 0.34100000000034925
+      },
+      "sha256Lookup": {
+        "n": 34,
+        "median": 0.04980000000068685,
+        "p95": 0.12039999999979045
+      },
+      "decode": {
+        "n": 34,
+        "median": 16.27,
+        "p95": 34.118
+      },
+      "ledgerValidation": {
+        "n": 31,
+        "median": 0.8911000000007334,
+        "p95": 2.524199999999837
+      },
+      "ed25519": {
+        "n": 31,
+        "median": 0.8968999999997322,
+        "p95": 1.4383000000016182
+      },
+      "merkle": {
+        "n": 31,
+        "median": 0.07069999999657739,
+        "p95": 0.4066000000020722
+      },
+      "cryptographicEvidence": {
+        "n": 34,
+        "median": 2.0864000000001397,
+        "p95": 3.9420000000027358
+      },
+      "phash": {
+        "n": 32,
+        "median": 0.667,
+        "p95": 1.656
+      },
+      "candidateLookupAndHamming": {
+        "n": 32,
+        "median": 0.4438000000009197,
+        "p95": 1.063799999999901
+      },
+      "orb": {
+        "n": 32,
+        "median": 30.362,
+        "p95": 48.223
+      },
+      "descriptorMatching": {
+        "n": 32,
+        "median": 374.7441999730654,
+        "p95": 448.9014999708161
+      },
+      "ransac": {
+        "n": 29,
+        "median": 1.7083000275306404,
+        "p95": 4.620799969416112
+      },
+      "ela": {
+        "n": 4,
+        "median": 64.687,
+        "p95": 89.802
+      },
+      "ssim": {
+        "n": 29,
+        "median": 371.254,
+        "p95": 450.845
+      },
+      "dwt": {
+        "n": 32,
+        "median": 47.492,
+        "p95": 78.464
+      }
+    },
+    "rejectedInvalid": 1,
+    "baselineLatencyMs": {
+      "mean": 0.29183529411773845,
+      "median": 0.2530000000006112,
+      "p95": 0.6406999999999243
+    },
+    "hcmvLatencyMs": {
+      "mean": 1293.2561941176468,
+      "median": 1443.6829999999973,
+      "p95": 1686.288099999998
+    },
+    "ablation": [
+      {
+        "stage": "SHA-256 only",
+        "sourceIdentificationAccuracy": 0.11764705882352941,
+        "registeredSourceRecall": 0.0625,
+        "derivativeRecall": 0,
+        "tamperPrecision": null,
+        "tamperRecall": 0,
+        "tamperF1": 0,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 1,
+        "inconclusiveRate": null,
+        "tp": 0,
+        "fp": 0,
+        "tn": 22,
+        "fn": 12
+      },
+      {
+        "stage": "SHA-256 + pHash",
+        "sourceIdentificationAccuracy": 0.7058823529411765,
+        "registeredSourceRecall": 0.6875,
+        "derivativeRecall": 0,
+        "tamperPrecision": null,
+        "tamperRecall": 0,
+        "tamperF1": 0,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 1,
+        "inconclusiveRate": null,
+        "tp": 0,
+        "fp": 0,
+        "tn": 22,
+        "fn": 12
+      },
+      {
+        "stage": "SHA-256 + pHash + ORB/RANSAC",
+        "sourceIdentificationAccuracy": 0.9705882352941176,
+        "registeredSourceRecall": 0.96875,
+        "derivativeRecall": 0,
+        "tamperPrecision": null,
+        "tamperRecall": 0,
+        "tamperF1": 0,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 1,
+        "inconclusiveRate": null,
+        "tp": 0,
+        "fp": 0,
+        "tn": 22,
+        "fn": 12
+      },
+      {
+        "stage": "Previous + SSIM",
+        "sourceIdentificationAccuracy": 0.9705882352941176,
+        "registeredSourceRecall": 0.96875,
+        "derivativeRecall": 0.8333333333333334,
+        "tamperPrecision": 0.9,
+        "tamperRecall": 0.75,
+        "tamperF1": 0.8181818181818182,
+        "falsePositiveRate": 0.045454545454545456,
+        "falseNegativeRate": 0.25,
+        "inconclusiveRate": null,
+        "tp": 9,
+        "fp": 1,
+        "tn": 21,
+        "fn": 3
+      },
+      {
+        "stage": "Previous + DWT",
+        "sourceIdentificationAccuracy": 0.9705882352941176,
+        "registeredSourceRecall": 0.96875,
+        "derivativeRecall": 0.8333333333333334,
+        "tamperPrecision": 0.9,
+        "tamperRecall": 0.75,
+        "tamperF1": 0.8181818181818182,
+        "falsePositiveRate": 0.045454545454545456,
+        "falseNegativeRate": 0.25,
+        "inconclusiveRate": null,
+        "tp": 9,
+        "fp": 1,
+        "tn": 21,
+        "fn": 3
+      },
+      {
+        "stage": "Complete HCMV",
+        "sourceIdentificationAccuracy": 0.9705882352941176,
+        "registeredSourceRecall": 0.96875,
+        "derivativeRecall": 0.9444444444444444,
+        "tamperPrecision": 0.9,
+        "tamperRecall": 0.75,
+        "tamperF1": 0.8181818181818182,
+        "falsePositiveRate": 0.045454545454545456,
+        "falseNegativeRate": 0.25,
+        "inconclusiveRate": 0,
+        "tp": 9,
+        "fp": 1,
+        "tn": 21,
+        "fn": 3
+      }
+    ]
+  },
+  "evaluation": {
+    "counts": {
+      "exact": 3,
+      "derivative": 27,
+      "modified": 18,
+      "unrelated": 2,
+      "invalid": 1
+    },
+    "exactAccuracy": 1,
+    "trustedExactRecall": 1,
+    "candidateRecall": 0.9777777777777777,
+    "phashCandidateRecall": 0.6222222222222222,
+    "algorithmTimingMs": {
+      "sha256": {
+        "n": 50,
+        "median": 0.06939999999303836,
+        "p95": 0.4449000000022352
+      },
+      "sha256Lookup": {
+        "n": 50,
+        "median": 0.05139999999664724,
+        "p95": 0.1673000000009779
+      },
+      "decode": {
+        "n": 50,
+        "median": 18.042,
+        "p95": 40.49
+      },
+      "ledgerValidation": {
+        "n": 46,
+        "median": 0.7224999999889405,
+        "p95": 2.126299999988987
+      },
+      "ed25519": {
+        "n": 46,
+        "median": 0.6748000000006869,
+        "p95": 1.9514999999955762
+      },
+      "merkle": {
+        "n": 46,
+        "median": 0.053999999989173375,
+        "p95": 0.17089999999734573
+      },
+      "cryptographicEvidence": {
+        "n": 50,
+        "median": 1.581399999995483,
+        "p95": 4.681400000001304
+      },
+      "phash": {
+        "n": 47,
+        "median": 0.719,
+        "p95": 1.713
+      },
+      "candidateLookupAndHamming": {
+        "n": 47,
+        "median": 0.3824000000022352,
+        "p95": 0.9023999999917578
+      },
+      "orb": {
+        "n": 47,
+        "median": 27.686,
+        "p95": 46.594
+      },
+      "descriptorMatching": {
+        "n": 47,
+        "median": 311.4620000706054,
+        "p95": 418.70479995850474
+      },
+      "ransac": {
+        "n": 44,
+        "median": 1.3950999709777534,
+        "p95": 3.391800040844828
+      },
+      "ela": {
+        "n": 6,
+        "median": 60.148,
+        "p95": 108.061
+      },
+      "ssim": {
+        "n": 43,
+        "median": 361.027,
+        "p95": 454.129
+      },
+      "dwt": {
+        "n": 47,
+        "median": 52.701,
+        "p95": 65.117
+      }
+    },
+    "rejectedInvalid": 1,
+    "baselineLatencyMs": {
+      "mean": 0.30168999999965307,
+      "median": 0.22100000000500586,
+      "p95": 0.6758999999874504
+    },
+    "hcmvLatencyMs": {
+      "mean": 1296.6804639999996,
+      "median": 1331.0773000000045,
+      "p95": 1767.8452000000107
+    },
+    "ablation": [
+      {
+        "stage": "SHA-256 only",
+        "sourceIdentificationAccuracy": 0.1,
+        "registeredSourceRecall": 0.0625,
+        "derivativeRecall": 0,
+        "tamperPrecision": null,
+        "tamperRecall": 0,
+        "tamperF1": 0,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 1,
+        "inconclusiveRate": null,
+        "tp": 0,
+        "fp": 0,
+        "tn": 32,
+        "fn": 18
+      },
+      {
+        "stage": "SHA-256 + pHash",
+        "sourceIdentificationAccuracy": 0.66,
+        "registeredSourceRecall": 0.6458333333333334,
+        "derivativeRecall": 0,
+        "tamperPrecision": null,
+        "tamperRecall": 0,
+        "tamperF1": 0,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 1,
+        "inconclusiveRate": null,
+        "tp": 0,
+        "fp": 0,
+        "tn": 32,
+        "fn": 18
+      },
+      {
+        "stage": "SHA-256 + pHash + ORB/RANSAC",
+        "sourceIdentificationAccuracy": 0.96,
+        "registeredSourceRecall": 0.9583333333333334,
+        "derivativeRecall": 0,
+        "tamperPrecision": null,
+        "tamperRecall": 0,
+        "tamperF1": 0,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 1,
+        "inconclusiveRate": null,
+        "tp": 0,
+        "fp": 0,
+        "tn": 32,
+        "fn": 18
+      },
+      {
+        "stage": "Previous + SSIM",
+        "sourceIdentificationAccuracy": 0.96,
+        "registeredSourceRecall": 0.9583333333333334,
+        "derivativeRecall": 0.8518518518518519,
+        "tamperPrecision": 0.9230769230769231,
+        "tamperRecall": 0.6666666666666666,
+        "tamperF1": 0.7741935483870968,
+        "falsePositiveRate": 0.03125,
+        "falseNegativeRate": 0.3333333333333333,
+        "inconclusiveRate": null,
+        "tp": 12,
+        "fp": 1,
+        "tn": 31,
+        "fn": 6
+      },
+      {
+        "stage": "Previous + DWT",
+        "sourceIdentificationAccuracy": 0.96,
+        "registeredSourceRecall": 0.9583333333333334,
+        "derivativeRecall": 0.8518518518518519,
+        "tamperPrecision": 0.9230769230769231,
+        "tamperRecall": 0.6666666666666666,
+        "tamperF1": 0.7741935483870968,
+        "falsePositiveRate": 0.03125,
+        "falseNegativeRate": 0.3333333333333333,
+        "inconclusiveRate": null,
+        "tp": 12,
+        "fp": 1,
+        "tn": 31,
+        "fn": 6
+      },
+      {
+        "stage": "Complete HCMV",
+        "sourceIdentificationAccuracy": 0.96,
+        "registeredSourceRecall": 0.9583333333333334,
+        "derivativeRecall": 0.9259259259259259,
+        "tamperPrecision": 0.9230769230769231,
+        "tamperRecall": 0.6666666666666666,
+        "tamperF1": 0.7741935483870968,
+        "falsePositiveRate": 0.03125,
+        "falseNegativeRate": 0.3333333333333333,
+        "inconclusiveRate": 0.02,
+        "tp": 12,
+        "fp": 1,
+        "tn": 31,
+        "fn": 6
+      }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+node_modules
+**/node_modules
+dist
+.venv
+.uv-cache
+.uv-python
+.npm-cache
+backend/data
+**/__pycache__
+benchmarks/dataset
+benchmarks/results

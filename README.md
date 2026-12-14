@@ -1,97 +1,59 @@
-# Blockchain-Based Deepfake Verification System
+# Blockchain-Based Media Authentication and Tampering Detection
 
-A full-stack media authentication platform combining client-side and server-side **SHA-256 fingerprinting**, an append-only **blockchain ledger** with proof-of-work consensus, and advisory **AI deepfake scoring**.
+HCMV (Hybrid Cryptographic Media Verification) combines publisher-signed media registrations, a single-node proof-of-work ledger and classical image forensics. The existing React interface retains its layout, upload forms and chain explorer. Files of any extension, including files with no extension, support exact SHA-256 verification up to the 20 MiB upload limit. Supported still JPEG, PNG and WebP images also support reference comparisons.
 
----
+## Run locally
 
-## Architecture Overview
+Use Node.js 22.13 or later and Python 3.12. Install from the project directory.
 
-```
-                      ┌───────────────────────────────────────┐
-                      │          React Frontend (Vite)        │
-                      │  - SHA-256 Web Crypto API             │
-                      │  - Three.js 3D Fingerprint Scene      │
-                      └──────────────────┬────────────────────┘
-                                         │
-                    REST API (Multipart & JSON) / CORS
-                                         │
-                      ┌──────────────────▼────────────────────┐
-                      │        Node.js / Express Backend      │
-                      │  - Server-Side SHA-256 Verification   │
-                      │  - Proof-of-Work Mining Engine        │
-                      │  - SQLite Append-Only Blockchain      │
-                      │  - Advisory AI Deepfake Score Engine  │
-                      └──────────────────┬────────────────────┘
-                                         │
-                              node:sqlite Embedded DB
-                                         │
-                      ┌──────────────────▼────────────────────┐
-                      │           deepfake.db                 │
-                      │  - blockchain (immutable blocks)      │
-                      │  - companies  (authorized minters)    │
-                      │  - uploads    (audited files)         │
-                      │  - verifications (audit logs)         │
-                      └───────────────────────────────────────┘
+```sh
+npm ci
+npm ci --prefix backend
+python -m venv .venv
 ```
 
----
+On Windows PowerShell, install the worker dependencies and configure its executable.
 
-## Dual-Channel Access Model
-
-1. **Company Portal (Register Original File):**
-   - Protected by **Company ID & Password** (`CORP001 / pass1234`, `CORP002 / secure99`, etc.).
-   - Mints a new block to the blockchain with timestamp, company ID, and SHA-256 fingerprint.
-2. **Public Access (Upload & Verify Any File):**
-   - **No login or password required.** Open to everyone.
-   - Compares the file's SHA-256 against the blockchain ledger.
-   - Shows cryptographic match confirmation and advisory AI deepfake probability score.
-
----
-
-## Local Development
-
-```bash
-# 1. Install dependencies
-npm install
-
-# 2. Run both backend & frontend
-./start.sh
-
-# Or run manually in separate terminals:
-node backend/server.js   # API & DB on http://localhost:4000
-npm run dev              # Web App on http://localhost:5173
+```powershell
+.venv/Scripts/python.exe -m pip install -r forensic-service/requirements.txt
+$env:HCMV_PYTHON = (Resolve-Path .venv/Scripts/python.exe).Path
+Copy-Item .env.example .env
 ```
 
----
+On Linux or WSL, use these commands.
 
-## Live Deployment Guide
+```sh
+.venv/bin/python -m pip install -r forensic-service/requirements.txt
+export HCMV_PYTHON="$PWD/.venv/bin/python"
+cp .env.example .env
+```
 
-### Option A: Deploy Full-Stack as a Single Service (Recommended)
-Best for: **Render**, **Railway**, **Fly.io**, **Heroku**, **VPS**, **Docker**
+Generate a key with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Set `HCMV_KEY_ENCRYPTION_KEY` in the private local `.env` and keep it stable across restarts. Then run:
 
-When deployed as a single service, the Express server automatically serves both the API (`/api/*`) and the built React frontend (`dist/`) on the **same domain and port**. No CORS or backend URL configuration needed!
+```sh
+npm run db:migrate
+npm run build
+npm start
+```
 
-- **Build Command:** `npm install && npm run build`
-- **Start Command:** `npm start`
-- **Environment Variables:** `PORT=4000` (or platform default)
+Open [the application](http://localhost:4000). For frontend development run `npm run dev` in a separate terminal. Create a company account in the existing portal and approve it locally with `npm run publisher -- approve COMPANY_ID`. The initial account remains pending until this command succeeds.
 
----
+## Validate
 
-### Option B: Deploy Separately (e.g. Frontend on Vercel, Backend on Render)
+```sh
+npm test
+npm run test:browser
+npm run benchmark
+```
 
-1. **Deploy Backend to Render / Railway:**
-   - Build command: `cd backend && npm install`
-   - Start command: `node backend/server.js`
-   - Note your deployed backend URL (e.g. `https://my-backend.onrender.com`).
+Run Python tests with the configured Python executable and `-m unittest discover -s forensic-service -v`. Chrome must be installed for the browser suite, or set `HCMV_BROWSER` to a compatible Chromium executable. The benchmark generates an original synthetic dataset and an isolated in-memory ledger.
 
-2. **Deploy Frontend to Vercel / Netlify:**
-   - Framework preset: `Vite`
-   - Root directory: `./`
-   - Build command: `npm run build`
-   - Output directory: `dist`
-   - Environment variable (optional): `VITE_API_URL=https://my-backend.onrender.com`
+See the [user guide](docs/USER_GUIDE.md), [deployment guide](docs/DEPLOYMENT_GUIDE.md), [algorithm explanation](docs/ALGORITHM_EXPLANATION.md), [API reference](docs/API_DOCUMENTATION.md), [benchmark report](docs/BENCHMARK_REPORT.md) and [limitations](docs/LIMITATIONS.md).
 
-3. **In-App Live Backend URL Switcher:**
-   - If deployed without setting environment variables, click the **"API Status"** button in the header or the connection banner.
-   - Paste your live backend URL (e.g. `https://my-backend.onrender.com`) and click **Connect & Save**.
-   - The setting is saved in your browser and connects immediately!
+## MetaMask, IPFS and the faculty demo
+
+Connect MetaMask before choosing a file in either upload form. Sign the request for each upload. Original registration also requires an approved publisher and a local running Kubo node. No network transaction is sent.
+
+Open the **IPFS Dashboard** to show the local daemon, registered CIDs, pin status and corresponding block proofs. The faculty handout is **HCMV_Verification_Algorithms.pdf**, available from the dashboard and at /HCMV_Verification_Algorithms.pdf.
+
+Start [Kubo](https://github.com/ipfs/kubo/releases) offline and set HCMV_IPFS_API_URL to its loopback RPC address in the private .env file. See the [wallet and storage setup](docs/WALLET_AND_IPFS.md).

@@ -1,5 +1,5 @@
 /**
- * App.jsx — Blockchain-Based Deepfake Verification System
+ * App.jsx — Blockchain-Based Media Verification
  *
  * Core Concept:
  *   - Column 1: "Register File" — Company credentials required (ID & Password) to mint records to the blockchain.
@@ -9,6 +9,8 @@
  */
 
 import { lazy, Suspense, useEffect, useState, useRef, useCallback } from "react";
+
+import VerificationEvidence from "./VerificationEvidence.jsx";
 
 const HashField = lazy(() => import("./HashField.jsx"));
 
@@ -51,33 +53,27 @@ function setConfiguredApiBase(newUrl) {
   }
 }
 
+function apiUrl(endpoint) {
+  const base = activeApiBase.endsWith("/api") ? activeApiBase : activeApiBase + "/api";
+  return base + endpoint;
+}
+
 async function requestApi(endpoint, options = {}) {
-  const path = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
-
-  const buildUrl = (base) => {
-    // If base already ends with /api and path starts with /api, avoid /api/api
-    if (base.endsWith("/api") && path.startsWith("/api")) {
-      return `${base}${path.slice(4)}`;
-    }
-    // If base doesn't end with /api and path starts with /api
-    return `${base}${path}`;
-  };
-
   let res;
   try {
-    res = await fetch(buildUrl(activeApiBase), options);
+    res = await fetch(apiUrl(endpoint), options);
     const ct = res.headers.get("content-type") || "";
 
     // If local dev server returned index.html (SPA fallback because Vite proxy wasn't loaded)
     if (isLocalhost && ct.includes("text/html") && activeApiBase === "/api") {
       activeApiBase = "http://localhost:4000/api";
-      res = await fetch(buildUrl(activeApiBase), options);
+      res = await fetch(apiUrl(endpoint), options);
     }
   } catch (err) {
     // If local relative /api failed due to network / connection refusal
     if (isLocalhost && activeApiBase === "/api") {
       activeApiBase = "http://localhost:4000/api";
-      res = await fetch(buildUrl(activeApiBase), options);
+      res = await fetch(apiUrl(endpoint), options);
     } else {
       throw new Error(
         `Cannot connect to backend (${err.message}). ${
@@ -223,39 +219,42 @@ function HashDisplay({ hash, label = "SHA-256", serverHash, className = "" }) {
 }
 
 /** Drag-and-drop file upload zone */
-function DropZone({ file, onFile, hashing, label = "Choose file" }) {
+function DropZone({ file, onFile, hashing, disabled = false, label = "Choose file" }) {
   const ref = useRef();
 
   const handleChange = useCallback(
     (e) => {
       const f = e.target.files?.[0];
-      if (f) onFile(f);
+      if (f && !disabled) onFile(f);
     },
-    [onFile]
+    [onFile, disabled]
   );
 
   const handleDrop = useCallback(
     (e) => {
       e.preventDefault();
       const f = e.dataTransfer.files?.[0];
-      if (f) onFile(f);
+      if (f && !disabled) onFile(f);
     },
-    [onFile]
+    [onFile, disabled]
   );
 
   return (
     <div
       role="button"
-      tabIndex={0}
+      tabIndex={disabled ? -1 : 0}
+      aria-disabled={disabled}
       aria-label="File drop zone"
       className="flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-rule py-8 px-4 hover:border-ink transition-colors focus-visible:outline-2 focus-visible:outline-ink text-center"
-      onClick={() => ref.current?.click()}
-      onKeyDown={(e) => e.key === "Enter" && ref.current?.click()}
+      onClick={() => !disabled && ref.current?.click()}
+      onKeyDown={(e) => !disabled && e.key === "Enter" && ref.current?.click()}
       onDrop={handleDrop}
       onDragOver={(e) => e.preventDefault()}
     >
-      <input ref={ref} type="file" className="sr-only" onChange={handleChange} />
-      {hashing ? (
+      <input ref={ref} type="file" className="sr-only" disabled={disabled} onChange={handleChange} />
+      {disabled ? (
+        <p className="text-sm text-mute">Connect MetaMask to choose a file</p>
+      ) : hashing ? (
         <div className="flex flex-col items-center gap-2 text-mute py-2">
           <Spinner size={6} />
           <p className="text-sm font-mono">Computing SHA-256 fingerprint…</p>
@@ -281,7 +280,58 @@ function DropZone({ file, onFile, hashing, label = "Choose file" }) {
 
 // ─── COLUMN 1: REGISTER FILE (Company ID & Password) ──────────────────────────
 
-function RegisterColumn({ company, token, onLogin, onLogout }) {
+function getWalletProvider() {
+  const injected = window.ethereum;
+  return injected?.providers?.find(candidate => candidate.isMetaMask) ||
+    (injected?.isMetaMask ? injected : null);
+}
+
+async function authorizeWalletUpload(wallet, token, hash, purpose) {
+  if (!wallet || !hash) throw new Error("Connect MetaMask and choose a file first.");
+  const headers = token ? { Authorization: "Bearer " + token } : {};
+  const chainId = Number(await wallet.provider.request({ method: "eth_chainId" }));
+  const challenge = await requestApi("/wallet/challenge", {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ hash, address: wallet.address, chainId, purpose }),
+  });
+  const { typedData } = challenge;
+  const message = typedData?.message;
+  const domain = typedData?.domain;
+  const operation = purpose === "register" ? "Register original media" : "Verify uploaded media";
+  const registryTypes = [
+    { name: "operation", type: "string" }, { name: "origin", type: "string" },
+    { name: "publisherId", type: "string" }, { name: "mediaHash", type: "bytes32" },
+    { name: "wallet", type: "address" }, { name: "nonce", type: "bytes32" },
+    { name: "expiresAt", type: "string" },
+  ];
+  if (!message || !domain || typedData.primaryType !== "MediaRegistration" ||
+      message.origin !== window.location.origin || message.operation !== operation ||
+      message.mediaHash !== "0x" + hash || message.wallet?.toLowerCase() !== wallet.address.toLowerCase() ||
+      message.nonce !== challenge.nonce || !/^0x[0-9a-f]{64}$/.test(challenge.nonce) ||
+      domain.name !== "HCMV Media Registration" || domain.version !== "1" || Number(domain.chainId) !== chainId ||
+      domain.salt !== "0x" + await sha256Text(window.location.origin)) {
+    throw new Error("The server returned a wallet challenge that does not match this upload.");
+  }
+  const payload = {
+    primaryType: "MediaRegistration",
+    domain: { name: domain.name, version: domain.version, chainId: domain.chainId, salt: domain.salt },
+    types: {
+      EIP712Domain: [{ name: "name", type: "string" }, { name: "version", type: "string" },
+        { name: "chainId", type: "uint256" }, { name: "salt", type: "bytes32" }],
+      MediaRegistration: registryTypes,
+    },
+    message,
+  };
+  const signature = await wallet.provider.request({
+    method: "eth_signTypedData_v4",
+    params: [wallet.address, JSON.stringify(payload)],
+  });
+  return { ...headers, "X-HCMV-Media-Hash": hash,
+    "X-HCMV-Wallet-Nonce": challenge.nonce, "X-HCMV-Wallet-Signature": signature };
+}
+
+function RegisterColumn({ company, token, wallet, onLogin, onLogout }) {
   // Auth state within column
   const [authMode, setAuthMode] = useState("login"); // 'login' | 'new_company'
   const [companyId, setCompanyId] = useState("");
@@ -308,14 +358,6 @@ function RegisterColumn({ company, token, onLogin, onLogout }) {
     setClientHash(h);
     setHashing(false);
   }, []);
-
-  // Quick helper to fill demo credentials
-  function fillDemo(id, pw) {
-    setCompanyId(id);
-    setPassword(pw);
-    setErrorMsg("");
-    setAuthMsg("");
-  }
 
   // Handle explicit sign in or registration of new company
   async function handleCompanyAuth(e) {
@@ -344,7 +386,7 @@ function RegisterColumn({ company, token, onLogin, onLogout }) {
           }),
         });
         onLogin(data);
-        setAuthMsg("✓ Company account created and signed in");
+        setAuthMsg("✓ Company account created. Publisher approval is pending.");
       }
     } catch (err) {
       setErrorMsg(err.message);
@@ -358,9 +400,8 @@ function RegisterColumn({ company, token, onLogin, onLogout }) {
     e.preventDefault();
     if (!file) return;
 
-    // Check if company credentials are ready
-    if (!company && (!companyId.trim() || !password)) {
-      setErrorMsg("Please enter your Company ID and Password to register files.");
+    if (!token || !wallet) {
+      setErrorMsg("Sign in as a publisher and connect MetaMask to register files.");
       return;
     }
 
@@ -371,32 +412,10 @@ function RegisterColumn({ company, token, onLogin, onLogout }) {
     const form = new FormData();
     form.append("file", file);
 
-    // If not authenticated via token, attach credentials directly to multipart body
-    if (!token) {
-      form.append("company_id", companyId.trim().toUpperCase());
-      form.append("password", password);
-    }
-
     try {
-      const headers = {};
-      if (token) headers.Authorization = `Bearer ${token}`;
-
-      const data = await requestApi("/register", {
-        method: "POST",
-        headers,
-        body: form,
-      });
-
+      const headers = await authorizeWalletUpload(wallet, token, clientHash, "register");
+      const data = await requestApi("/register", { method: "POST", headers, body: form });
       setRegResult(data);
-
-      // If registered with inline credentials and not yet logged in, auto-save company
-      if (!company && data.registered_by) {
-        onLogin({
-          token: "",
-          company_id: data.registered_by,
-          name: data.registered_by,
-        });
-      }
     } catch (err) {
       if (err.status === 409) {
         setErrorMsg(
@@ -420,7 +439,7 @@ function RegisterColumn({ company, token, onLogin, onLogout }) {
         <h2 className={h2cls}>Register Original File</h2>
         <p className="text-sm text-mute mb-6">
           Reserved exclusively for verified companies. Enter company credentials to record the
-          SHA-256 fingerprint into the immutable ledger.
+          SHA-256 fingerprint into the proof-of-work ledger.
         </p>
 
         {/* Company Authentication State / Form */}
@@ -502,26 +521,7 @@ function RegisterColumn({ company, token, onLogin, onLogout }) {
                 />
               </div>
 
-              {/* Demo auto-fill helpers */}
-              {authMode === "login" && (
-                <div className="pt-1 flex flex-wrap items-center gap-1.5 text-[0.7rem] text-mute">
-                  <span>Demo IDs:</span>
-                  {[
-                    ["CORP001", "pass1234"],
-                    ["CORP002", "secure99"],
-                    ["CORP003", "verify42"],
-                  ].map(([id, pw]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => fillDemo(id, pw)}
-                      className="font-mono underline hover:text-ink"
-                    >
-                      {id}
-                    </button>
-                  ))}
-                </div>
-              )}
+              {authMode === "register" && <p className="text-xs text-mute">Use at least 12 characters. Publisher approval is required before registering media.</p>}
 
               <button
                 type="button"
@@ -543,7 +543,7 @@ function RegisterColumn({ company, token, onLogin, onLogout }) {
 
         {/* File Dropzone */}
         <form onSubmit={handleRegisterFile} className="space-y-4">
-          <DropZone file={file} onFile={handleFile} hashing={hashing} label="Choose original file" />
+          <DropZone file={file} onFile={handleFile} hashing={hashing} disabled={!wallet} label="Choose original file" />
 
           {/* Client SHA-256 fingerprint */}
           {clientHash && (
@@ -586,6 +586,9 @@ function RegisterColumn({ company, token, onLogin, onLogout }) {
                 <p>
                   <span className="text-ink">PoW Nonce:</span> {regResult.block.nonce}
                 </p>
+                {regResult.cid && <p className="break-all">IPFS CID {regResult.cid}</p>}
+                {regResult.verificationMode === "exact_only" && <p>This file supports exact-byte verification.</p>}
+                {regResult.wallet && <p className="break-all">MetaMask signer {regResult.wallet.address}</p>}
                 <p className="break-all">
                   <span className="text-ink">Block Hash:</span> {regResult.block.block_hash}
                 </p>
@@ -595,7 +598,7 @@ function RegisterColumn({ company, token, onLogin, onLogout }) {
 
           <button
             type="submit"
-            disabled={!file || hashing || submitting}
+            disabled={!wallet || !token || !file || hashing || submitting}
             className={btn + " w-full mt-4"}
           >
             {submitting ? (
@@ -603,7 +606,7 @@ function RegisterColumn({ company, token, onLogin, onLogout }) {
                 <Spinner /> Mining Block (PoW)…
               </>
             ) : (
-              "Register File on Blockchain (SHA-256)"
+              "Sign with MetaMask & Register"
             )}
           </button>
         </form>
@@ -614,7 +617,7 @@ function RegisterColumn({ company, token, onLogin, onLogout }) {
 
 // ─── COLUMN 2: UPLOAD & VERIFY (Everyone Else) ────────────────────────────────
 
-function VerifyColumn() {
+function VerifyColumn({ token, wallet }) {
   const [file, setFile] = useState(null);
   const [uploader, setUploader] = useState("");
   const [clientHash, setClientHash] = useState("");
@@ -643,13 +646,11 @@ function VerifyColumn() {
 
     const form = new FormData();
     form.append("file", file);
-    if (uploader.trim()) form.append("uploader", uploader.trim());
+
 
     try {
-      const data = await requestApi("/upload", {
-        method: "POST",
-        body: form,
-      });
+      const headers = await authorizeWalletUpload(wallet, token, clientHash, "verify");
+      const data = await requestApi("/upload", { method: "POST", headers, body: form });
       setVerResult(data);
     } catch (err) {
       setErrorMsg(err.message);
@@ -669,8 +670,7 @@ function VerifyColumn() {
         </div>
         <h2 className={h2cls}>Upload & Verify File</h2>
         <p className="text-sm text-mute mb-6">
-          Open to everyone. No login or password required. Upload any copy to test whether its
-          SHA-256 matches an original registered on the chain.
+          Connect MetaMask to verify any file up to 20 MiB. Supported still JPEG, PNG and WebP images also support visual comparison.
         </p>
 
         <form onSubmit={handleVerify} className="space-y-4">
@@ -686,7 +686,7 @@ function VerifyColumn() {
             />
           </div>
 
-          <DropZone file={file} onFile={handleFile} hashing={hashing} label="Choose copy to verify" />
+          <DropZone file={file} onFile={handleFile} hashing={hashing} disabled={!wallet} label="Choose copy to verify" />
 
           {/* Client SHA-256 fingerprint */}
           {clientHash && (
@@ -708,27 +708,20 @@ function VerifyColumn() {
             <div className="space-y-3 pt-2">
               <div
                 className={`p-4 text-white ${
-                  verResult.verdict === "AUTHENTIC"
+                  verResult.verdict === "VERIFIED_ORIGINAL"
                     ? "bg-green-700"
-                    : verResult.verdict === "SUSPICIOUS"
-                    ? "bg-yellow-600"
-                    : "bg-red-700"
+                    : verResult.verdict.endsWith("_FAILED")
+                    ? "bg-red-700"
+                    : "bg-yellow-600"
                 }`}
               >
                 <div className="flex items-center gap-2 text-base font-semibold">
                   <span>
-                    {verResult.verdict === "AUTHENTIC"
-                      ? "✓ Authentic & Registered"
-                      : verResult.verdict === "SUSPICIOUS"
-                      ? "⚠ Registered — AI Flags Manipulation"
-                      : "✗ Not Registered on Blockchain"}
+                    {verResult.verdict.replaceAll("_", " ")}
                   </span>
                 </div>
-                <p className="text-xs opacity-90 mt-1">
-                  {verResult.is_registered
-                    ? `Matching block record found in block #${verResult.block?.block_index} by ${verResult.block?.company_id}.`
-                    : "This fingerprint does not match any registered block. The media may be unverified or modified."}
-                </p>
+                <p className="text-xs opacity-90 mt-1">{verResult.explanation}</p>
+                {uploader.trim() && <p className="text-xs opacity-90 mt-1">Reference {uploader.trim()}</p>}
               </div>
 
               {/* SHA-256 Match Confirmation */}
@@ -755,46 +748,24 @@ function VerifyColumn() {
                 </p>
               </div>
 
-              {/* AI Advisory Score Meter */}
-              {verResult.ai_deepfake_score != null && (
-                <div className="border border-rule p-3 space-y-1.5">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="font-medium">AI Deepfake Advisory Score</span>
-                    <span className="font-mono font-semibold">
-                      {(verResult.ai_deepfake_score * 100).toFixed(1)}%
-                    </span>
-                  </div>
-                  <div className="h-1.5 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full transition-all ${
-                        verResult.ai_deepfake_score > 0.6
-                          ? "bg-red-500"
-                          : verResult.ai_deepfake_score > 0.3
-                          ? "bg-yellow-500"
-                          : "bg-green-500"
-                      }`}
-                      style={{ width: `${(verResult.ai_deepfake_score * 100).toFixed(1)}%` }}
-                    />
-                  </div>
-                  <p className="text-[0.65rem] text-mute">
-                    Advisory statistical probability; does not supersede cryptographic blockchain proof.
-                  </p>
-                </div>
+              {verResult.verificationId && (
+                <VerificationEvidence report={verResult}
+                  reportHref={apiUrl("/verification/" + verResult.verificationId + "/report")} />
               )}
             </div>
           )}
 
           <button
             type="submit"
-            disabled={!file || hashing || verifying}
+            disabled={!wallet || !file || hashing || verifying}
             className={btnAlt + " w-full mt-4"}
           >
             {verifying ? (
               <>
-                <Spinner /> Querying Chain…
+                <Spinner /> Verifying Media…
               </>
             ) : (
-              "Verify File (SHA-256)"
+              "Sign with MetaMask & Verify"
             )}
           </button>
         </form>
@@ -906,6 +877,9 @@ function ChainExplorer() {
                 <p className="break-all text-mute">
                   Block Hash: <span className="text-ink">{b.block_hash}</span>
                 </p>
+                <p className="break-all text-mute">Previous hash: {b.previous_hash}</p>
+                <p className="text-mute">Proof of Work difficulty: {b.difficulty}</p>
+                {b.merkle_root && <p className="break-all text-mute">Merkle root: {b.merkle_root}</p>}
                 {b.nonce > 0 && <p className="text-mute">PoW Nonce: {b.nonce}</p>}
               </div>
             ))}
@@ -1069,15 +1043,71 @@ export default function App() {
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [configTesting, setConfigTesting] = useState(false);
   const [configError, setConfigError] = useState("");
+  const [wallet, setWallet] = useState(null);
+  const [walletError, setWalletError] = useState("");
+
+  async function connectWallet() {
+    setWalletError("");
+    const provider = getWalletProvider();
+    if (!provider) {
+      setWalletError("Open this page in a browser with the MetaMask extension enabled.");
+      return;
+    }
+    try {
+      const [address] = await provider.request({ method: "eth_requestAccounts" });
+      if (!address) throw new Error("Select an account in MetaMask.");
+      setWallet({ provider, address });
+    } catch (error) {
+      setWalletError(error.code === 4001 ? "MetaMask connection was cancelled." : error.message);
+    }
+  }
+
+  useEffect(() => {
+    if (!wallet?.provider.on) return;
+    const provider = wallet.provider;
+    const disconnect = () => setWallet(null);
+    provider.on("accountsChanged", disconnect);
+    provider.on("disconnect", disconnect);
+    return () => {
+      provider.removeListener?.("accountsChanged", disconnect);
+      provider.removeListener?.("disconnect", disconnect);
+    };
+  }, [wallet]);
 
   // Probe backend on mount
   useEffect(() => {
     checkConnection();
   }, []);
 
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    requestApi("/company/me", { headers: { Authorization: "Bearer " + token } }).catch(error => {
+      if (active && error.status === 401) clearSession();
+    });
+    return () => { active = false; };
+  }, [token]);
+
   async function checkConnection(urlToTest) {
     if (urlToTest) {
-      setConfiguredApiBase(urlToTest);
+      const clean = urlToTest.trim().replace(/\/+$/, "");
+      try {
+        const next = new URL(clean || "/api", window.location.origin);
+        const current = new URL(apiUrl(""), window.location.origin);
+        if (!["https:", "http:"].includes(next.protocol) || next.username || next.password ||
+            next.search || next.hash || (window.location.protocol === "https:" && next.protocol !== "https:")) {
+          throw new Error("Enter a valid HTTPS backend URL.");
+        }
+        if (!next.pathname.endsWith("/api")) next.pathname = next.pathname.replace(/\/+$/, "") + "/api";
+        if (current.href !== next.href) {
+          handleLogout();
+          setWallet(null);
+        }
+      } catch {
+        setConfigError("Enter a valid backend URL. HTTPS is required for a hosted frontend.");
+        return false;
+      }
+      setConfiguredApiBase(clean);
     }
     setBackendStatus("checking");
     try {
@@ -1120,6 +1150,10 @@ export default function App() {
         headers: { Authorization: `Bearer ${token}` },
       }).catch(() => {});
     }
+    clearSession();
+  }
+
+  function clearSession() {
     setToken("");
     setCompany(null);
     sessionStorage.removeItem("ctoken");
@@ -1245,6 +1279,13 @@ export default function App() {
             Architecture
           </a>
 
+          <a href="/ipfs-dashboard.html" className="hover:underline hover:underline-offset-4">IPFS Dashboard</a>
+          <button type="button" className="border border-rule rounded px-2.5 py-1 text-xs font-mono"
+            onClick={wallet ? () => setWallet(null) : connectWallet}
+            title={wallet?.address}>
+            {wallet ? "MetaMask " + wallet.address.slice(0, 6) + "…" + wallet.address.slice(-4) : "Connect MetaMask"}
+          </button>
+
           {/* Connection Status Pill */}
           <button
             onClick={() => setShowConfigModal(true)}
@@ -1277,6 +1318,7 @@ export default function App() {
       </header>
 
       <main id="top">
+        {walletError && <p role="alert" className="border border-red-500 text-red-500 mt-4 p-2 text-sm">{walletError}</p>}
         {/* Hero Section */}
         <div className="grid items-center gap-8 lg:grid-cols-[1.2fr_1fr] pt-6">
           <div>
@@ -1318,6 +1360,7 @@ export default function App() {
           <div className="grid lg:grid-cols-2 gap-8 items-stretch">
             {/* Column 1: Company Only with ID and Password */}
             <RegisterColumn
+              wallet={wallet}
               company={company}
               token={token}
               onLogin={handleLogin}
@@ -1325,7 +1368,7 @@ export default function App() {
             />
 
             {/* Column 2: Everyone Else (Public Upload) */}
-            <VerifyColumn />
+            <VerifyColumn token={token} wallet={wallet} />
           </div>
         </section>
 
@@ -1343,8 +1386,8 @@ export default function App() {
                 "Authorized companies authenticate with their credentials to write the file hash, timestamp, and metadata into a proof-of-work blockchain block.",
               ],
               [
-                "3. Public Verification & AI",
-                "Anyone can submit a file. The system checks the blockchain ledger and provides an advisory AI deepfake score without revealing original media.",
+                "3. Public Verification",
+                "Upload a JPEG, PNG or WebP image to check cryptographic provenance and compare it with registered sources.",
               ],
             ].map(([title, desc]) => (
               <div key={title} className="border-t border-rule pt-4">
@@ -1361,7 +1404,7 @@ export default function App() {
 
       {/* Footer */}
       <footer className="mt-[clamp(5rem,14vw,8rem)] border-t border-ink pt-6 flex flex-wrap justify-between items-center gap-4 text-xs text-mute">
-        <p>Blockchain-Based Anti-Deepfake Authentication & Digital Media Verification System</p>
+        <p>Blockchain-Based Media Authentication & Tampering Detection</p>
         <p className="font-mono">Engine: SHA-256 · Consensus: Proof-of-Work</p>
       </footer>
     </div>

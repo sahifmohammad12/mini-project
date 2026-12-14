@@ -1,22 +1,21 @@
 #!/usr/bin/env bash
-# start.sh — start both the backend API and the Vite dev server
+set -eu
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
+cd "$ROOT"
+if [ -z "${HCMV_PYTHON:-}" ] && [ -x "$ROOT/.venv/bin/python" ]; then
+  export HCMV_PYTHON="$ROOT/.venv/bin/python"
+fi
 
-echo "🔗 Starting backend (http://localhost:4000)..."
-cd "$ROOT/backend" && node server.js &
+node --env-file-if-exists=.env backend/server.js &
 BACKEND_PID=$!
-
-echo "⚡ Starting frontend (http://localhost:5173)..."
-cd "$ROOT" && npm run dev &
+npm run dev &
 FRONTEND_PID=$!
 
-echo ""
-echo "  Backend  → http://localhost:4000"
-echo "  Frontend → http://localhost:5173"
-echo ""
-echo "Press Ctrl+C to stop both."
-
-trap "kill $BACKEND_PID $FRONTEND_PID 2>/dev/null; exit" INT TERM
-wait
-
+cleanup() {
+  kill "$BACKEND_PID" "$FRONTEND_PID" 2>/dev/null || true
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+wait -n "$BACKEND_PID" "$FRONTEND_PID"
