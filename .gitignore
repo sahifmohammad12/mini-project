@@ -15,3 +15,6 @@ backend/data/*.db-shm
 .venv/
 __pycache__/
 benchmarks/dataset/
+
+.kubo/
+backend/data/ipfs/

@@ -19,3 +19,7 @@ Configured registration adds the original bytes to the Kubo node, pins them loca
 The application accepts only a loopback RPC endpoint. Keep Kubo offline for private local media. Enabling an online IPFS node can make content retrievable by its CID. A successful pin can remain on the local node if a subsequent ledger commit fails. SQLite still stores private reference images for the forensic comparator. [Kubo RPC reference](https://docs.ipfs.tech/reference/kubo/rpc/)
 
 Open /ipfs-dashboard.html for the faculty dashboard. Download HCMV_Verification_Algorithms.pdf from its top navigation.
+
+## Managed Render / Docker deployment
+
+For same-service hosted storage, use the managed startup in the deployment guide. Kubo runs offline with RPC bound only to loopback; the gateway and swarm listeners are disabled. The backend pins and reads back media, verifies size and SHA-256, and records the CID in its signed manifest. A hosted CID is not a promise of public IPFS availability: the stored bytes remain local to the node. Persist both SQLite and Kubo's data directory to retain registrations and pins.

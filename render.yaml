@@ -7,5 +7,11 @@ services:
     envVars:
       - key: HCMV_KEY_ENCRYPTION_KEY
         sync: false
+      - key: HCMV_OPERATOR_KEY_HASH
+        sync: false
+      - key: HCMV_OPERATOR_ORIGIN
+        sync: false
+      - key: HCMV_WALLET_ORIGINS
+        sync: false
       - key: HCMV_TRUST_PROXY
         value: "1"

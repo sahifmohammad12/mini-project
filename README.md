@@ -57,3 +57,7 @@ Connect MetaMask before choosing a file in either upload form. Sign the request 
 Open the **IPFS Dashboard** to show the local daemon, registered CIDs, pin status and corresponding block proofs. The faculty handout is **HCMV_Verification_Algorithms.pdf**, available from the dashboard and at /HCMV_Verification_Algorithms.pdf.
 
 Start [Kubo](https://github.com/ipfs/kubo/releases) offline and set HCMV_IPFS_API_URL to its loopback RPC address in the private .env file. See the [wallet and storage setup](docs/WALLET_AND_IPFS.md).
+
+### Hosted Kubo
+
+For Render or Docker, use the [managed Kubo deployment instructions](docs/DEPLOYMENT_GUIDE.md#managed-kubo-on-the-existing-render-node-web-service). The managed build installs Kubo and startup runs a private offline node with mandatory IPFS registration.
