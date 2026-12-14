@@ -7,25 +7,29 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "server": "node backend/server.js",
-    "start": "node backend/server.js",
-    "postinstall": "cd backend && npm install --production=false || true"
+    "server": "node --env-file-if-exists=.env backend/server.js",
+    "start": "node --env-file-if-exists=.env backend/server.js",
+    "test": "node --test backend/test/*.test.js",
+    "test:browser": "node --test backend/test/browser.cjs",
+    "benchmark": "node benchmarks/run.cjs",
+    "publisher": "node --env-file-if-exists=.env backend/publisher.js",
+    "db:migrate": "node --env-file-if-exists=.env -e \"require('./backend/db')\""
   },
   "dependencies": {
     "@react-three/fiber": "^8.17.10",
-    "cors": "^2.8.5",
-    "ethers": "^6.17.0",
-    "express": "^4.18.3",
-    "multer": "^1.4.5-lts.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "three": "^0.169.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.3",
+    "@vitejs/plugin-react": "^5.2.0",
     "autoprefixer": "^10.4.20",
+    "playwright-core": "^1.66.0",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.14",
-    "vite": "^5.4.10"
+    "vite": "^7.3.8"
+  },
+  "engines": {
+    "node": ">=22.13"
   }
 }
