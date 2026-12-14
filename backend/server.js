@@ -16,6 +16,7 @@ const forensic = require("./forensics");
 const { detectMediaType, supportsImageForensics } = require("./media-types");
 const ipfs = require("./ipfs");
 const wallet = require("./wallet");
+const operator = require("./operator");
 const { isHash, hashStream, verifyProof } = require("./crypto-evidence");
 const { verify } = require("./verification");
 const { writeReport } = require("./report");
@@ -166,6 +167,7 @@ app.get("/api/ipfs/dashboard", proofLimit, asyncRoute(async (req, res) => {
   }
   res.json({ node, total, offset, pageSize: 12, records });
 }));
+app.use("/api/operator", operator.router(db));
 app.get("/api/company/list", (req, res) => res.json(db.listCompanies()));
 app.post("/api/company/login", authLimit, (req, res) => {
   const input = credentials(req.body);
@@ -207,6 +209,7 @@ function requireUploadWallet(operation) {
     if (operation === wallet.REGISTER) {
       if (!context.session) return res.status(401).json({ error: "Company authentication required" });
       if (!db.companyStatus(context.publisherId)?.approved) return res.status(403).json({ error: "Publisher is awaiting operator approval" });
+      if (!db.hasActiveKey(context.publisherId)) return res.status(403).json({ error: "Publisher has no active signing key" });
       if (requireIpfs && !ipfs.enabled) return res.status(503).json({ error: "Start Kubo and configure local IPFS before registering media", code: "IPFS_REQUIRED" });
     }
     const hash = req.get("x-hcmv-media-hash");
@@ -228,6 +231,7 @@ app.post("/api/wallet/challenge", walletLimit, (req, res) => {
   if (purpose === "register" && !db.companyStatus(session.company_id)?.approved) {
     return res.status(403).json({ error: "Publisher is awaiting operator approval" });
   }
+  if (purpose === "register" && !db.hasActiveKey(session.company_id)) return res.status(403).json({ error: "Publisher has no active signing key" });
   const context = walletContext(req, purpose === "register" ? wallet.REGISTER : wallet.VERIFY);
   if (!walletOrigins.has(context.origin)) return res.status(403).json({ error: "This portal origin is not enabled for wallet signing" });
   const result = wallet.makeChallenge({ ...context, hash, address, chainId });

@@ -217,6 +217,27 @@ function provisionKey(companyId, command) {
     return keyId;
   });
 }
+// Operator views expose only public company metadata, never passwords or private keys.
+function operatorPublishers(offset, limit = 25) {
+  const companies = db.prepare(`SELECT c.company_id, c.name, c.approved, c.created_at,
+    (SELECT event FROM publisher_audit a WHERE a.company_id = c.company_id
+      AND a.event IN ('approve','reject') ORDER BY a.id DESC LIMIT 1) AS review,
+    (SELECT key_id FROM publisher_keys k WHERE k.company_id = c.company_id
+      AND k.retired_at IS NULL AND k.revoked_at IS NULL) AS active_key
+    FROM companies c ORDER BY c.company_id LIMIT ? OFFSET ?`).all(limit, offset);
+  return { companies, total: db.prepare("SELECT count(*) AS total FROM companies").get().total };
+}
+
+function rejectPublisher(companyId) {
+  return transaction(() => {
+    const company = companyStatus(companyId);
+    if (!company) throw new Error("Publisher does not exist");
+    if (company.approved) throw new Error("Approved publisher cannot be rejected");
+    const last = db.prepare("SELECT event FROM publisher_audit WHERE company_id = ? AND event IN ('approve','reject') ORDER BY id DESC LIMIT 1").get(companyId);
+    if (last?.event !== "reject") audit(companyId, "reject");
+  });
+}
+
 function revokeKey(companyId, keyId) {
   return transaction(() => {
     const changed = db.prepare("UPDATE publisher_keys SET revoked_at = ? WHERE company_id = ? AND key_id = ? AND revoked_at IS NULL")
@@ -384,7 +405,7 @@ function ipfsRegistrations(offset, limit) {
   return { total, records };
 }
 
-module.exports = { ipfsRegistrations, authenticateCompany, createCompany, resetPassword, companyStatus, listCompanies, findBlock,
+module.exports = { hasActiveKey: id => Boolean(activeKey(id)), operatorPublishers, rejectPublisher, ipfsRegistrations, authenticateCompany, createCompany, resetPassword, companyStatus, listCompanies, findBlock,
   getChain, getChainLength, validateChain, registerFile, cryptographicEvidence, provisionKey, revokeKey,
   getMedia, getReference, candidateRows, sourceForMedia, byBlock, saveReport, getReport, listReports, publisherInfo, publicSigningKey,
   close: () => db.close() };

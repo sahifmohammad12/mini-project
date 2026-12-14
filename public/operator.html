@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operator Portal | Media Verification</title>
+<link rel="stylesheet" href="/operator.css">
+<script src="/operator.js" defer></script>
+</head>
+<body>
+<main class="shell">
+  <header><a href="/">Media Verification <small>/ HCMV</small></a><a href="/">Back to verification portal</a></header>
+  <section class="intro"><p class="eyebrow">PUBLISHER ADMINISTRATION</p><h1>Operator portal</h1><p>Review publisher identities and manage cryptographic signing keys.</p></section>
+  <p id="notice" role="status" aria-live="polite" hidden></p>
+  <section id="login" class="panel">
+    <h2>Operator sign-in</h2>
+    <p>Use the private operator access key configured by the deployment owner.</p>
+    <form id="login-form">
+      <label for="key">Operator access key</label>
+      <input id="key" name="key" type="password" required autocomplete="off" minlength="64" maxlength="64" spellcheck="false">
+      <button type="submit">Sign in</button>
+    </form>
+  </section>
+  <section id="dashboard" hidden>
+    <div class="toolbar"><h2>Publishers <span id="count"></span></h2><div><button id="refresh" class="secondary">Refresh</button><button id="logout" class="secondary">Sign out</button></div></div>
+    <div id="publishers" class="panel publisher-list" aria-live="polite"></div>
+    <div class="toolbar paging"><button id="prev" class="secondary">Previous</button><span id="page-label"></span><button id="next" class="secondary">Next</button></div>
+    <section id="detail" class="panel" hidden></section>
+  </section>
+</main>
+</body>
+</html>

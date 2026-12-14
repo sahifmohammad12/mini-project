@@ -1279,6 +1279,7 @@ export default function App() {
             Architecture
           </a>
 
+          <a href="/operator.html" className="hover:underline hover:underline-offset-4">Operator Portal</a>
           <a href="/ipfs-dashboard.html" className="hover:underline hover:underline-offset-4">IPFS Dashboard</a>
           <button type="button" className="border border-rule rounded px-2.5 py-1 text-xs font-mono"
             onClick={wallet ? () => setWallet(null) : connectWallet}

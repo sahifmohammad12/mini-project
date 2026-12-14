@@ -31,3 +31,14 @@ Use multipart field `file` on media uploads and JSON for application data. The u
 Verification includes the verdict, explanation, exact-match flag, source, independent crypto evidence, fingerprints, match and alignment statistics, SSIM, ELA, DWT, visualization images, processing times, configuration version and warnings. Unavailable measurements are null or explicitly labeled. Publisher approval, key rotation and revocation are operator CLI commands.
 
 For file uploads, request a challenge with purpose register or verify. Sign its EIP-712 data, then send X-HCMV-Media-Hash, X-HCMV-Wallet-Nonce and X-HCMV-Wallet-Signature with the multipart request. The server checks them before accepting the file and compares the signed digest with the uploaded bytes.
+
+## Operator API (same-origin, separately authenticated)
+
+The operator API is disabled by default; configure both operator environment variables as documented in the deployment guide. Mutations require the configured Origin and operator bearer sessions are independent of company sessions.
+- POST /api/operator/login: JSON `{key}`, returns an operator session (30 minutes).
+- POST /api/operator/logout: invalidate that operator session.
+- GET /api/operator/publishers?offset=0: paginated publisher, review and active-key metadata.
+- GET /api/operator/publishers/:id: publisher metadata, public key details, audit history.
+- POST /api/operator/publishers/:id/approve or /reject: approve or reject a pending publisher.
+- POST /api/operator/publishers/:id/rotate: rotate an approved publisher's key.
+- POST /api/operator/publishers/:id/revoke: revoke using JSON `{keyId}`.
