@@ -43,6 +43,25 @@ stop() {
   SERVICE_PID=""
 }
 start
+# Verify the running daemon's private network config and create a durable test account.
+node --input-type=commonjs <<'JS'
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const config = JSON.parse(fs.readFileSync(path.join(process.env.HCMV_KUBO_PATH, "config")));
+assert.equal(config.Addresses.API, "/ip4/127.0.0.1/tcp/" + process.env.HCMV_KUBO_RPC_PORT);
+assert.deepEqual(config.Addresses.Gateway, []);
+assert.deepEqual(config.Addresses.Swarm, []);
+(async () => {
+  const response = await fetch("http://127.0.0.1:" + process.env.PORT + "/api/company/register", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({company_id: "PERSIST_TEST", name: "Restart fixture", password: "isolated-test-passphrase"})
+  });
+  assert.equal(response.status, 201);
+  await response.json();
+  console.log("Private network configuration and test account confirmed");
+})().catch(e => { console.error(e); process.exitCode = 1; });
+JS
 node --test backend/test/wallet.test.js
 # Verify multi-block UnixFS (approximately the user's 4.7MB image size), actual byte integrity and pin status.
 node --input-type=commonjs <<'JS'
@@ -76,7 +95,13 @@ const ipfs=require("./backend/ipfs");
   assert.equal(await ipfs.pinStatus(cid),"Pinned");
   assert.deepEqual(await ipfs.read(cid,hash,size),fs.readFileSync(path.join(process.env.HCMV_TEST_DIRECTORY,"large.bin")));
   const { Version } = await (await fetch(process.env.HCMV_IPFS_API_URL+"/api/v0/version",{method:"POST"})).json();
-  console.log("Restart preserved pinned content; Kubo",Version);
+  const login=await fetch("http://127.0.0.1:"+process.env.PORT+"/api/company/login",{
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({company_id:"PERSIST_TEST",password:"isolated-test-passphrase"})
+  });
+  assert.equal(login.status,200);
+  await login.json();
+  console.log("Restart preserved pinned content and SQLite account; Kubo",Version);
 })().catch(e=>{console.error(e);process.exitCode=1});
 JS
 stop

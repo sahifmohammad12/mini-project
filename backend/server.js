@@ -39,7 +39,11 @@ const walletOrigins = new Set((process.env.HCMV_WALLET_ORIGINS ||
   [...origins, "http://localhost:" + PORT, "http://127.0.0.1:" + PORT].join(",")).split(",").filter(Boolean));
 
 app.disable("x-powered-by");
-if (process.env.HCMV_TRUST_PROXY === "1") app.set("trust proxy", 1);
+// Render injects RENDER=true even for manually created Docker services.
+const proxyMode = process.env.HCMV_TRUST_PROXY ?? (process.env.RENDER === "true" ? "1" : "0");
+if (!["0", "1"].includes(proxyMode)) throw new Error("HCMV_TRUST_PROXY must be 0 or 1");
+// Only trust the nearest proxy; never trust arbitrary forwarded addresses.
+app.set("trust proxy", proxyMode === "1" ? 1 : false);
 app.use(helmet({
   contentSecurityPolicy: { directives: {
     defaultSrc: ["'self'"], connectSrc: ["'self'", ...origins, "https:"],
