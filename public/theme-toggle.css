@@ -1,0 +1,14 @@
+/* Compact monochrome switch: identical control in every existing navigation. */
+:root{--theme-control-bg:#fff;--theme-control-ink:#181818;--theme-control-muted:#696969;--theme-control-border:#d5d5d5}
+:root[data-theme="dark"]{--theme-control-bg:#111;--theme-control-ink:#f5f5f5;--theme-control-muted:#a6a6a6;--theme-control-border:#383838}
+button.theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:2px;flex:none;width:66px;height:36px;padding:3px;border:1px solid var(--theme-control-border);border-radius:24px;background:var(--theme-control-bg);color:var(--theme-control-muted);cursor:pointer;position:relative;isolation:isolate;touch-action:manipulation;box-sizing:border-box;transition:border-color .18s ease}
+button.theme-toggle::before{content:"";position:absolute;left:3px;top:3px;width:28px;height:28px;border-radius:50%;background:var(--theme-control-ink);z-index:-1;transition:transform .2s ease}
+button.theme-toggle .theme-icon{width:28px;height:28px;display:grid;place-items:center;flex:none}
+button.theme-toggle svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+button.theme-toggle .theme-sun{color:var(--theme-control-bg)}
+:root[data-theme="dark"] button.theme-toggle::before{transform:translateX(30px)}
+:root[data-theme="dark"] button.theme-toggle .theme-sun{color:var(--theme-control-muted)}
+:root[data-theme="dark"] button.theme-toggle .theme-moon{color:var(--theme-control-bg)}
+button.theme-toggle:hover{border-color:var(--theme-control-ink)}
+button.theme-toggle:focus-visible{outline:2px solid var(--theme-control-ink);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){button.theme-toggle,button.theme-toggle::before{transition:none}}

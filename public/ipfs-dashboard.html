@@ -6,10 +6,12 @@
   <title>IPFS Dashboard | HCMV</title>
   <link rel="stylesheet" href="/ipfs-dashboard.css">
   <script defer src="/ipfs-dashboard.js"></script>
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/theme-toggle.css">
 </head>
 <body>
   <main>
-    <nav><a href="/">Media Verification</a><a href="/HCMV_Verification_Algorithms.pdf">Verification Algorithms PDF</a></nav>
+    <nav><a href="/">Media Verification</a><a href="/HCMV_Verification_Algorithms.pdf">Verification Algorithms PDF</a><button type="button" class="theme-toggle" data-theme-toggle aria-label="Dark mode" aria-pressed="false"><span class="theme-icon theme-sun" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></span><span class="theme-icon theme-moon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9Z"/></svg></span></button></nav>
     <h1>IPFS Dashboard</h1>
     <p>Inspect CIDs committed to signed media registrations and check their pin status on the local Kubo node.</p>
     <dl>

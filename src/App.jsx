@@ -10,6 +10,7 @@
 
 import { lazy, Suspense, useEffect, useState, useRef, useCallback } from "react";
 
+import ThemeToggle from "./ThemeToggle.jsx";
 import VerificationEvidence from "./VerificationEvidence.jsx";
 
 const HashField = lazy(() => import("./HashField.jsx"));
@@ -555,13 +556,13 @@ function RegisterColumn({ company, token, wallet, onLogin, onLogout }) {
           )}
 
           {authMsg && (
-            <p className="text-xs text-green-600 bg-green-50 dark:bg-green-950/30 p-2.5 font-mono">
+            <p className="text-xs text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950/30 p-2.5 font-mono">
               {authMsg}
             </p>
           )}
 
           {errorMsg && (
-            <div className="text-xs text-red-600 border border-red-300 bg-red-50 dark:bg-red-950/30 p-3 leading-relaxed">
+            <div className="text-xs text-red-600 dark:text-red-400 border border-red-300 bg-red-50 dark:bg-red-950/30 p-3 leading-relaxed">
               {errorMsg}
             </div>
           )}
@@ -698,7 +699,7 @@ function VerifyColumn({ token, wallet }) {
           )}
 
           {errorMsg && (
-            <div className="text-xs text-red-600 border border-red-300 bg-red-50 dark:bg-red-950/30 p-3">
+            <div className="text-xs text-red-600 dark:text-red-400 border border-red-300 bg-red-50 dark:bg-red-950/30 p-3">
               {errorMsg}
             </div>
           )}
@@ -739,7 +740,7 @@ function VerifyColumn({ token, wallet }) {
                 </div>
                 <p
                   className={`font-sans text-[0.65rem] pt-1 ${
-                    clientHash === serverHash ? "text-green-600" : "text-red-600"
+                    clientHash === serverHash ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
                   }`}
                 >
                   {clientHash === serverHash
@@ -836,8 +837,8 @@ function ChainExplorer() {
             <div
               className={`flex items-center gap-2 text-sm font-medium px-4 py-2 border ${
                 valid
-                  ? "border-green-600 text-green-700 bg-green-50 dark:bg-green-950/20"
-                  : "border-red-600 text-red-700 bg-red-50 dark:bg-red-950/20"
+                  ? "border-green-600 text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/20"
+                  : "border-red-600 text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/20"
               }`}
             >
               {valid ? "✓" : "✗"}{" "}
@@ -1199,7 +1200,7 @@ export default function App() {
               </div>
 
               {configError && (
-                <p className="text-xs text-red-600 bg-red-50 dark:bg-red-950/30 p-2.5 leading-relaxed">
+                <p className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 p-2.5 leading-relaxed">
                   {configError}
                 </p>
               )}
@@ -1287,6 +1288,8 @@ export default function App() {
             {wallet ? "MetaMask " + wallet.address.slice(0, 6) + "…" + wallet.address.slice(-4) : "Connect MetaMask"}
           </button>
 
+          <ThemeToggle />
+
           {/* Connection Status Pill */}
           <button
             onClick={() => setShowConfigModal(true)}
@@ -1319,7 +1322,7 @@ export default function App() {
       </header>
 
       <main id="top">
-        {walletError && <p role="alert" className="border border-red-500 text-red-500 mt-4 p-2 text-sm">{walletError}</p>}
+        {walletError && <p role="alert" className="border border-red-500 text-red-500 dark:text-red-400 mt-4 p-2 text-sm">{walletError}</p>}
         {/* Hero Section */}
         <div className="grid items-center gap-8 lg:grid-cols-[1.2fr_1fr] pt-6">
           <div>

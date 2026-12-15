@@ -15,3 +15,8 @@ th, td { text-align: left; border-bottom: 1px solid GrayText; padding: 0.65rem; 
 td { overflow-wrap: anywhere; min-width: 86px; }
 td:nth-child(2), td:nth-child(5) { font-family: monospace; min-width: 160px; }
 button { padding: 0.45rem 0.9rem; }
+/* Match the selected theme rather than the operating-system preference alone. */
+:root[data-theme="light"]{color-scheme:light;background:#fff;color:#111}
+:root[data-theme="dark"]{color-scheme:dark;background:#000;color:#f5f5f5}
+nav{align-items:center}
+nav .theme-toggle{margin-left:auto}

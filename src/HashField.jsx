@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { useTheme } from "./ThemeToggle.jsx";
 
 const N = 8; // 8 x 8 = 64 blocks, one per character of a SHA-256 fingerprint
 const GAP = 1;
@@ -71,7 +72,7 @@ function Field({ reg, cur, dark, still }) {
 }
 
 export default function HashField({ reg, cur }) {
-  const dark = useMedia("(prefers-color-scheme: dark)");
+  const dark = useTheme() === "dark";
   const still = useMedia("(prefers-reduced-motion: reduce)");
   return (
     <Canvas dpr={[1, 2]} camera={{ position: [14, 12, 14], fov: 28 }} gl={{ alpha: true, antialias: true }}>

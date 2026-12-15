@@ -10,14 +10,12 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+:root[data-theme="dark"] {
     --bg: #000000;
     --ink: #ffffff;
     --mute: #8d8d8d;
     --rule: #262626;
     color-scheme: dark;
-  }
 }
 
 @layer base {
